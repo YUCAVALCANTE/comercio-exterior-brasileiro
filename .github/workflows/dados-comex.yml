@@ -1,0 +1,108 @@
+name: Dados Comex Stat
+
+# Toda segunda-feira pergunta à API do Comex Stat qual é o último mês publicado.
+# Havendo mês novo, atualiza a série nacional, refaz a projeção até 2030 e o extrato
+# de exportações aéreas, faz o commit em docs/ (o painel no GitHub Pages se atualiza
+# sozinho) e abre uma issue com o resumo.
+
+on:
+  schedule:
+    - cron: "0 10 * * 1" # segunda, 07:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Rodar mesmo sem mês novo"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: dados-comex
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar
+        run: pip install $(grep -E '^(pandas|numpy|scipy|statsmodels|requests|duckdb)[=<>]' requirements.txt)
+
+      - name: Conferir a última publicação do MDIC
+        id: corte
+        run: |
+          python - <<'EOF'
+          import os
+          import requests
+          from forecast_data import API, HISTORY, query
+
+          with requests.Session() as s:
+              s.headers["User-Agent"] = "comex-brasil-portfolio/1.0"
+              u = query(s, "GET", f"{API}/dates/updated")
+          corte = f'{int(u["year"]):04d}-{int(u["monthNumber"]):02d}'
+          atual = HISTORY.read_text(encoding="utf-8").strip().splitlines()[-1].split(",")[0]
+          novo = corte > atual
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"corte={corte}\natual={atual}\nnovo={str(novo).lower()}\nano={corte[:4]}\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(f"MDIC publicou até **{corte}**; o repositório tem até **{atual}**.\n")
+          EOF
+
+      - name: Série nacional e projeção
+        if: steps.corte.outputs.novo == 'true' || inputs.forcar
+        run: |
+          python -B forecast_data.py
+          python -B projecao.py
+
+      - name: Extrato de exportações aéreas
+        if: steps.corte.outputs.novo == 'true' || inputs.forcar
+        run: |
+          python -B air_source.py $(seq 2023 ${{ steps.corte.outputs.ano }})
+          python -B air_build.py --start 2023-01 --end ${{ steps.corte.outputs.corte }}
+
+      - name: Commit e issue
+        if: steps.corte.outputs.novo == 'true' || inputs.forcar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- docs; then
+            echo "Nada mudou em docs/." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          corte=${{ steps.corte.outputs.corte }}
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -m "Dados Comex Stat: série e projeção com corte em $corte"
+          git push
+          sha=$(git rev-parse --short HEAD)
+          python - "$RUNNER_TEMP/corpo.md" "$sha" "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" <<'EOF'
+          import json, sys
+          destino, sha, execucao = sys.argv[1:]
+          p = json.load(open("docs/dados/projecao.json", encoding="utf-8"))
+          linhas = [
+              f"O MDIC publicou dados até **{p['cutoff']}** (publicação de {p['mdic_release']}). "
+              f"A série, a projeção e o extrato aéreo foram atualizados no commit {sha}; o painel no Pages já usa os dados novos.",
+              "",
+              "Modelos selecionados: " + ", ".join(f"{k}: {v}" for k, v in p["models"].items()),
+              "",
+              "**Para revisar:**",
+              "- [ ] números do README (tabela de 2030, WAPE, meses e NCMs do extrato aéreo)",
+              "- [ ] painel: https://yucavalcante.github.io/comercio-exterior-brasileiro/",
+              "",
+              f"Execução: {execucao}",
+          ]
+          open(destino, "w", encoding="utf-8").write("\n".join(linhas) + "\n")
+          EOF
+          cat "$RUNNER_TEMP/corpo.md" >> "$GITHUB_STEP_SUMMARY"
+          gh label create dados --color 0e8a16 --description "Atualização automática de dados" --force
+          gh issue create --title "Dados novos do Comex Stat: corte em $corte" --label dados --body-file "$RUNNER_TEMP/corpo.md"
