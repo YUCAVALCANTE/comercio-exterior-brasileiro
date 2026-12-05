@@ -63,6 +63,23 @@ jobs:
           python -B forecast_data.py
           python -B projecao.py
 
+      # O servidor balanca.mdic.gov.br não envia o certificado intermediário (SERPRO, emitido
+      # pela GlobalSign). O Windows o busca sozinho; no Linux é preciso instalá-lo. A URL vem
+      # do próprio certificado do servidor (campo CA Issuers), então acompanha renovações.
+      - name: Certificado intermediário do MDIC
+        if: steps.corte.outputs.novo == 'true' || inputs.forcar
+        run: |
+          echo | openssl s_client -connect balanca.mdic.gov.br:443 -servername balanca.mdic.gov.br 2>/dev/null \
+            | openssl x509 > "$RUNNER_TEMP/folha.pem"
+          url=$(openssl x509 -in "$RUNNER_TEMP/folha.pem" -noout -ext authorityInfoAccess | sed -n 's/.*CA Issuers - URI:\(.*\)/\1/p')
+          echo "Intermediário: $url"
+          curl -sSf "$url" -o "$RUNNER_TEMP/inter.crt"
+          openssl x509 -inform DER -in "$RUNNER_TEMP/inter.crt" -out "$RUNNER_TEMP/inter.pem" 2>/dev/null \
+            || cp "$RUNNER_TEMP/inter.crt" "$RUNNER_TEMP/inter.pem"
+          sudo cp "$RUNNER_TEMP/inter.pem" /usr/local/share/ca-certificates/mdic-intermediario.crt
+          sudo update-ca-certificates
+          curl -sSfI https://balanca.mdic.gov.br/balanca/bd/tabelas/PAIS.csv > /dev/null && echo "TLS ok"
+
       - name: Extrato de exportações aéreas
         if: steps.corte.outputs.novo == 'true' || inputs.forcar
         run: |
