@@ -9,6 +9,21 @@
   <link rel="stylesheet" href="styles.css?v=apple-hig">
   <link rel="stylesheet" href="aeroportos/aeroportos.css?v=apple-hig">
   <script type="module" src="router.mjs?v=apple-hig"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="tema-editorial">
+  /* Estética editorial de yucavalcante.com: papel, tinta e um único vermelho */
+  :root, :root:not([data-theme="light"]) { color-scheme: light; font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --display: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --page: #f1ede4; --paper: #f7f4ed; --surface-muted: #e6e0d2; --ink: #151515; --muted: #66635c; --line: #d6cfbf; --grid: #e6e0d2; --primary: #cf2a15; --primary-strong: #a91f0e; --on-primary: #fff; --soft: #f6ddd8; --chart-blue: #cf2a15; --chart-teal: #5f7f72; --switch-on: #cf2a15; --radius-control: 999px; --radius-panel: 4px; --shadow: none; --forecast-ink: #9a6a12; --forecast: #f1e3c6; --scenario-ink: #2f2e2a; --scenario: #e6e0d2; }
+  @media (prefers-color-scheme: dark) { :root, :root:not([data-theme="light"]) { color-scheme: dark; font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --display: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --page: #161513; --paper: #201f1b; --surface-muted: #2a2924; --ink: #f1ede4; --muted: #a39e93; --line: #3a3833; --grid: #2a2924; --primary: #e0432a; --primary-strong: #f06a52; --on-primary: #fff; --soft: #3a211c; --chart-blue: #e0432a; --chart-teal: #8fb3a4; --switch-on: #e0432a; --radius-control: 999px; --radius-panel: 4px; --shadow: none; --forecast-ink: #e3a21a; --forecast: #3a2e18; --scenario-ink: #dcd7cc; --scenario: #2a2924; } }
+  :root[data-theme="dark"] { color-scheme: dark; font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --display: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; --page: #161513; --paper: #201f1b; --surface-muted: #2a2924; --ink: #f1ede4; --muted: #a39e93; --line: #3a3833; --grid: #2a2924; --primary: #e0432a; --primary-strong: #f06a52; --on-primary: #fff; --soft: #3a211c; --chart-blue: #e0432a; --chart-teal: #8fb3a4; --switch-on: #e0432a; --radius-control: 999px; --radius-panel: 4px; --shadow: none; --forecast-ink: #e3a21a; --forecast: #3a2e18; --scenario-ink: #dcd7cc; --scenario: #2a2924; }
+
+  body { font-family: "Inter Tight", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  h1, h2 { letter-spacing: -.03em; font-weight: 700; }
+  ::selection { background: rgba(207, 42, 21, .22); }
+
+  h1 { line-height: 1.02; }
+</style>
 </head>
 <body>
   <a class="skip" href="#conteudo">Pular para o conteúdo</a>
